@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>false</action_insert>
+        <action_query>false</action_query>
+        <action_update>true</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>x_1896710_aom_agent_registry</collection>
+        <condition/>
+        <description/>
+        <execute_function>false</execute_function>
+        <filter_condition/>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>AOM - Circuit Breaker</name>
+        <order>100</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[(function executeRule(current, previous /*null when async*/) {
+    // AOM Circuit Breaker (Quarantine)
+    // Table: x_1896710_aom_agent_registry
+    // When: Before Update
+    // Scope: x_aom
+    
+    // Check if the health status has just flipped to Critical
+    if (current.health_status.changesTo('Critical')) {
+        gs.warn("[AOM] CIRCUIT BREAKER TRIGGERED for Agent: " + current.name);
+        
+        // Quarantine the agent in AOM
+        current.health_status = 'Quarantined';
+        
+        // Auto-disable the underlying AI Agent Studio record to physically stop execution
+        var coreAgentGr = new GlideRecord('sn_aia_agent');
+        if (coreAgentGr.get(current.agent_ref)) {
+            coreAgentGr.active = false;
+            coreAgentGr.setWorkflow(false); // prevent recursive BR loops
+            coreAgentGr.update();
+            gs.info("[AOM] Agent " + coreAgentGr.name + " physically deactivated via Circuit Breaker.");
+        }
+        
+        // Raise a P1 Incident for immediate intervention
+        var incGr = new GlideRecord('incident');
+        incGr.initialize();
+        incGr.short_description = "URGENT: AI Agent Quarantined - Circuit Breaker Tripped (" + current.name + ")";
+        incGr.description = "The Agent Operations Management (AOM) layer has detected severe drift or failure cascades for the AI Agent: " + current.name + ".\n\n" +
+                            "The agent has been automatically disabled (active=false) to prevent further damage or cost overruns.\n\n" +
+                            "Please review the execution trace logs immediately.";
+        incGr.impact = 1;
+        incGr.urgency = 1;
+        incGr.insert();
+    }
+})(current, previous);
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:19:42</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>79e69249c3218f9879995375e401313a</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AOM - Circuit Breaker</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sys_script_79e69249c3218f9879995375e401313a</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:19:42</sys_updated_on>
+        <template/>
+        <when>before</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=79e69249c3218f9879995375e401313a"/>
+</record_update>

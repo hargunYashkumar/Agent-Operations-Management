@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="c7759641c3218f9879995375e4013194" label="Action Escrow" max_length="40" name="x_1896710_aom_action_escrow" type="collection">
+        <element label="Payload" max_length="4000" name="payload" type="string"/>
+        <element label="Approver" max_length="32" name="approver" reference="sys_user" type="reference"/>
+        <element label="Agent" max_length="32" name="agent_ref" reference="x_1896710_aom_agent_registry" type="reference"/>
+        <element choice="1" label="Approval Status" max_length="40" name="approval_status" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Pending" sequence="0" value="pending"/>
+                <element inactive_on_update="false" label="Rejected" sequence="2" value="rejected"/>
+                <element inactive_on_update="false" label="Approved" sequence="1" value="approved"/>
+            </choice>
+        </element>
+        <index name="index">
+            <element name="agent_ref"/>
+        </index>
+        <index name="index2">
+            <element name="approver"/>
+        </index>
+    </element>
+</database>

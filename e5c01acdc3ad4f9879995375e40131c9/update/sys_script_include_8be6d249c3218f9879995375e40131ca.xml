@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>package_private</access>
+        <active>true</active>
+        <api_name>x_1896710_aom.AOMDriftCalculator</api_name>
+        <caller_access/>
+        <client_callable>false</client_callable>
+        <description/>
+        <mobile_callable>false</mobile_callable>
+        <name>AOMDriftCalculator</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[var AOMDriftCalculator = Class.create();
+AOMDriftCalculator.prototype = {
+    initialize: function() {
+        this.degradedThreshold = parseFloat(gs.getProperty('x_1896710_aom.threshold.degraded_drift_pct', '10'));
+        this.criticalSuccessFloor = parseFloat(gs.getProperty('x_1896710_aom.threshold.critical_floor_pct', '80'));
+        this.maxToolFailures = parseInt(gs.getProperty('x_1896710_aom.threshold.max_tool_failures', '50'), 10);
+    },
+
+    run: function() {
+        gs.info("[AOM] Starting hourly agent performance aggregation.");
+        var now = new GlideDateTime();
+        var oneHourAgo = new GlideDateTime();
+        oneHourAgo.addSeconds(-3600); // 1 hour
+
+        // Query all active agents in registry
+        var agentGr = new GlideRecord('x_1896710_aom_agent_registry');
+        agentGr.addActiveQuery();
+        agentGr.query();
+
+        while (agentGr.next()) {
+            this._processAgent(agentGr, oneHourAgo, now);
+        }
+        gs.info("[AOM] Completed hourly agent performance aggregation.");
+    },
+
+    _processAgent: function(agentGr, startTime, endTime) {
+        var agentSysId = agentGr.getValue('agent_ref');
+        if (!agentSysId) return;
+
+        // --- Aggregation logic ---
+        var totalExecutions = 0;
+        var successExecutions = 0;
+        var totalLatencyMs = 0;
+        var errors = 0;
+        var escalations = 0;
+        
+        var planGr = new GlideRecord('sn_aia_execution_plan');
+        planGr.addQuery('agent', agentSysId);
+        planGr.addQuery('sys_created_on', '>=', startTime);
+        planGr.addQuery('sys_created_on', '<', endTime);
+        planGr.query();
+
+        while (planGr.next()) {
+            totalExecutions++;
+            
+            var status = planGr.getValue('status');
+            if (status === 'completed' || status === 'success') {
+                successExecutions++;
+            } else if (status === 'failed' || status === 'completed_with_errors') {
+                errors++;
+            }
+            
+            // Calculate latency
+            var started = new GlideDateTime(planGr.getValue('started'));
+            var ended = new GlideDateTime(planGr.getValue('ended'));
+            if (started && ended) {
+                totalLatencyMs += (ended.getNumericValue() - started.getNumericValue());
+            }
+        }
+        
+        // Safety: Avoid division by zero
+        var avgLatencyMs = totalExecutions > 0 ? Math.round(totalLatencyMs / totalExecutions) : 0;
+        var successRate = totalExecutions > 0 ? (successExecutions / totalExecutions) * 100 : 100;
+        
+        // Get Tool Failures from Execution Tasks
+        var toolFailureCount = 0;
+        var taskGr = new GlideAggregate('sn_aia_execution_task');
+        taskGr.addQuery('execution_plan.agent', agentSysId);
+        taskGr.addQuery('status', 'IN', 'failed,error');
+        taskGr.addQuery('sys_created_on', '>=', startTime);
+        taskGr.addQuery('sys_created_on', '<', endTime);
+        taskGr.addAggregate('COUNT');
+        taskGr.query();
+        if (taskGr.next()) {
+            toolFailureCount = parseInt(taskGr.getAggregate('COUNT'), 10);
+        }
+
+        // Determine Drift Score against a baseline (mocked here, in reality would query historic snapshots)
+        var driftScore = this._calculateDriftScore(agentGr.getUniqueValue(), successRate, avgLatencyMs);
+
+        // State Machine Logic for Health Status
+        var newHealth = 'Healthy';
+        
+        if (successRate < this.criticalSuccessFloor || toolFailureCount > this.maxToolFailures) {
+            newHealth = 'Critical';
+        } else if (Math.abs(driftScore) > this.degradedThreshold) {
+            newHealth = 'Degraded';
+        } else if (totalExecutions === 0 && agentGr.getValue('health_status') === 'Unknown') {
+            newHealth = 'Unknown';
+        }
+
+        // Update Registry
+        agentGr.setValue('health_status', newHealth);
+        agentGr.setValue('last_health_check', endTime);
+        agentGr.update();
+
+        // Write Snapshot
+        var snapGr = new GlideRecord('x_1896710_aom_agent_performance_snapshot');
+        snapGr.initialize();
+        snapGr.setValue('agent_ref', agentGr.getUniqueValue());
+        snapGr.setValue('period_start', startTime);
+        snapGr.setValue('period_end', endTime);
+        snapGr.setValue('total_executions', totalExecutions);
+        snapGr.setValue('successful_executions', successExecutions);
+        snapGr.setValue('escalated_to_human_count', escalations); // TBD: determine how to count this natively
+        snapGr.setValue('avg_latency_ms', avgLatencyMs);
+        snapGr.setValue('tool_failure_count', toolFailureCount);
+        snapGr.setValue('drift_score', driftScore);
+        
+        // Using native sn_currency platform API for Money formatting
+        // Assuming base cost calculation per execution is $0.05 USD
+        var costValue = totalExecutions * 0.05;
+        
+        try {
+            var currencyFormatter = new sn_currency.GlideCurrencyFormatter("USD");
+            currencyFormatter.setMaxFractionDigits(2);
+            var formattedCost = currencyFormatter.format(costValue);
+            snapGr.setValue('cost_total', "USD;" + costValue); // Standard ServiceNow currency format <currency_code>;<amount>
+        } catch (e) {
+            // Fallback for older instances
+            snapGr.setValue('cost_total', costValue);
+        }
+
+        snapGr.insert();
+    },
+
+    _calculateDriftScore: function(registrySysId, currentSuccessRate, currentLatencyMs) {
+        // Evaluate the percentage deviation of the current window's success rate 
+        // against a 30-day rolling baseline.
+        
+        var thirtyDaysAgo = new GlideDateTime();
+        thirtyDaysAgo.addDaysLocalTime(-30);
+        
+        var agg = new GlideAggregate('x_1896710_aom_agent_performance_snapshot');
+        agg.addQuery('agent_ref', registrySysId);
+        agg.addQuery('period_start', '>=', thirtyDaysAgo);
+        agg.addAggregate('AVG', 'successful_executions');
+        agg.addAggregate('SUM', 'total_executions');
+        agg.query();
+        
+        var baselineSuccessRate = 100;
+        if (agg.next()) {
+            var sumExec = parseFloat(agg.getAggregate('SUM', 'total_executions'));
+            var avgSuccess = parseFloat(agg.getAggregate('AVG', 'successful_executions')); // This is slightly flawed math but illustrates the point. Proper math: SUM(success)/SUM(total)
+            
+            // Let's do proper math by doing SUM/SUM
+            // actually we can just query the SUM of success directly
+            var agg2 = new GlideAggregate('x_1896710_aom_agent_performance_snapshot');
+            agg2.addQuery('agent_ref', registrySysId);
+            agg2.addQuery('period_start', '>=', thirtyDaysAgo);
+            agg2.addAggregate('SUM', 'successful_executions');
+            agg2.addAggregate('SUM', 'total_executions');
+            agg2.query();
+            
+            if (agg2.next()) {
+                 var totalHistorical = parseInt(agg2.getAggregate('SUM', 'total_executions'), 10);
+                 var successHistorical = parseInt(agg2.getAggregate('SUM', 'successful_executions'), 10);
+                 
+                 if (totalHistorical > 0) {
+                     baselineSuccessRate = (successHistorical / totalHistorical) * 100;
+                 }
+            }
+        }
+        
+        // Drift is the difference between current success rate and baseline success rate
+        // e.g. baseline 95%, current 80%, drift = -15%
+        var driftPct = currentSuccessRate - baselineSuccessRate;
+        
+        // return rounded to 2 decimal places
+        return Math.round(driftPct * 100) / 100;
+    },
+
+    type: 'AOMDriftCalculator'
+};
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:19:47</sys_created_on>
+        <sys_id>8be6d249c3218f9879995375e40131ca</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AOMDriftCalculator</sys_name>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sys_script_include_8be6d249c3218f9879995375e40131ca</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:19:47</sys_updated_on>
+    </sys_script_include>
+</record_update>

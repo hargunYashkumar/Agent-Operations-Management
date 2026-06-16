@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="ef65da01c3218f9879995375e401319b" extends="cmdb_ci" label="Agent Registry" max_length="40" name="x_1896710_aom_agent_registry" type="collection">
+        <element label="Use Case" max_length="32" name="usecase_ref" reference="sn_aia_usecase" type="reference"/>
+        <element choice="1" label="Criticality" max_length="40" name="criticality" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Mission-Critical" sequence="3" value="mission_critical"/>
+                <element inactive_on_update="false" label="Medium" sequence="1" value="medium"/>
+                <element inactive_on_update="false" label="Low" sequence="0" value="low"/>
+                <element inactive_on_update="false" label="High" sequence="2" value="high"/>
+            </choice>
+        </element>
+        <element label="Agent" max_length="32" name="agent_ref" reference="sn_aia_agent" type="reference"/>
+        <element choice="1" label="Data Sensitivity Classification" max_length="40" name="data_sensitivity_class" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Public" sequence="0" value="public"/>
+                <element inactive_on_update="false" label="Internal" sequence="1" value="internal"/>
+                <element inactive_on_update="false" label="Confidential" sequence="2" value="confidential"/>
+                <element inactive_on_update="false" label="Restricted" sequence="3" value="restricted"/>
+            </choice>
+        </element>
+        <element label="Last Health Check" max_length="40" name="last_health_check" type="glide_date_time"/>
+        <element label="Owner" max_length="32" name="owner" reference="sys_user" type="reference"/>
+        <element choice="1" label="Deployment Environment" max_length="40" name="deployment_environment" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Prod" sequence="2" value="prod"/>
+                <element inactive_on_update="false" label="Dev" sequence="0" value="dev"/>
+                <element inactive_on_update="false" label="Test" sequence="1" value="test"/>
+            </choice>
+        </element>
+        <element choice="1" label="Health Status" max_length="40" name="health_status" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Unknown" sequence="4" value="unknown"/>
+                <element inactive_on_update="false" label="Degraded" sequence="1" value="degraded"/>
+                <element inactive_on_update="false" label="Healthy" sequence="0" value="healthy"/>
+                <element inactive_on_update="false" label="Quarantined" sequence="3" value="quarantined"/>
+                <element inactive_on_update="false" label="Critical" sequence="2" value="critical"/>
+            </choice>
+        </element>
+    </element>
+</database>

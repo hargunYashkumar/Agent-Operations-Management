@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>true</action_insert>
+        <action_query>false</action_query>
+        <action_update>true</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>x_1896710_aom_agent_incident</collection>
+        <condition/>
+        <description/>
+        <execute_function>false</execute_function>
+        <filter_condition/>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>AOM - Incident To Core Incident</name>
+        <order>100</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[(function executeRule(current, previous /*null when async*/) {
+    // AOM Incident -> Core Incident
+    // Table: x_1896710_aom_agent_incident
+    // When: After Insert/Update
+    // Condition: current.review_status == 'Approved' && (current.severity == '1-Critical' || current.severity == '2-High') && current.linked_incident.nil()
+    // Scope: x_aom
+    
+    var incGr = new GlideRecord('incident');
+    incGr.initialize();
+    
+    // Fetch Agent details for context
+    var agentName = current.agent_ref.name || 'Unknown Agent';
+    
+    incGr.short_description = "AI Agent Failure: " + agentName + " - " + current.failure_category;
+    incGr.description = "Automated AI Agent Operations Incident.\n\n" +
+                        "Agent: " + agentName + "\n" +
+                        "Execution Plan: " + current.execution_plan_ref.getDisplayValue() + "\n" +
+                        "Failure Category: " + current.failure_category + "\n" +
+                        "Detected By: " + current.detected_by + "\n\n" +
+                        "Root Cause Notes: \n" + current.root_cause_notes;
+                        
+    incGr.caller_id = gs.getUserID(); // System or current user
+    
+    // Map severity (assuming AOM 1, 2 maps to ITIL 1, 2 urgency/impact)
+    if (current.severity == '1-Critical') {
+        incGr.impact = 1;
+        incGr.urgency = 1;
+    } else if (current.severity == '2-High') {
+        incGr.impact = 2;
+        incGr.urgency = 2;
+    }
+    
+    // Insert the incident
+    var newIncSysId = incGr.insert();
+    
+    if (newIncSysId) {
+        // Write the resulting incident's sys_id back into linked_incident
+        // Use setWorkflow(false) to guarantee no recursive execution
+        var aomIncGr = new GlideRecord('x_1896710_aom_agent_incident');
+        if (aomIncGr.get(current.sys_id)) {
+            aomIncGr.linked_incident = newIncSysId;
+            aomIncGr.setWorkflow(false);
+            aomIncGr.update();
+        }
+    }
+})(current, previous);
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:19:45</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>2ee6d249c3218f9879995375e4013189</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AOM - Incident To Core Incident</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sys_script_2ee6d249c3218f9879995375e4013189</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:19:45</sys_updated_on>
+        <template/>
+        <when>after</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=2ee6d249c3218f9879995375e4013189"/>
+</record_update>

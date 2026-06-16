@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="2775d641c3218f9879995375e40131ac" label="Agent Change" max_length="40" name="x_1896710_aom_agent_change" type="collection">
+        <element label="Agent" max_length="32" name="agent_ref" reference="x_1896710_aom_agent_registry" type="reference"/>
+        <element label="Requested By" max_length="32" name="requested_by" reference="sys_user" type="reference"/>
+        <element choice="1" label="Change Type" max_length="40" name="change_type" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Instruction Edit" sequence="0" value="instruction_edit"/>
+                <element inactive_on_update="false" label="Model Swap" sequence="1" value="model_swap"/>
+                <element inactive_on_update="false" label="Tool Removed" sequence="3" value="tool_removed"/>
+                <element inactive_on_update="false" label="Permission Changed" sequence="5" value="permission_changed"/>
+                <element inactive_on_update="false" label="Threshold Changed" sequence="4" value="threshold_changed"/>
+                <element inactive_on_update="false" label="Tool Added" sequence="2" value="tool_added"/>
+            </choice>
+        </element>
+        <element label="Linked Change Request" max_length="32" name="linked_change_request" reference="change_request" type="reference"/>
+        <index name="index">
+            <element name="agent_ref"/>
+        </index>
+        <index name="index2">
+            <element name="linked_change_request"/>
+        </index>
+        <index name="index3">
+            <element name="requested_by"/>
+        </index>
+    </element>
+</database>

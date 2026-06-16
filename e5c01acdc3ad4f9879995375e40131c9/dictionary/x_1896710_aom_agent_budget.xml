@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="44859a41c3218f9879995375e4013160" label="Agent Budget" max_length="40" name="x_1896710_aom_agent_budget" type="collection">
+        <element label="Daily Budget (USD)" max_length="20" name="daily_budget_usd" type="decimal"/>
+        <element label="Agent" max_length="32" name="agent_ref" reference="x_1896710_aom_agent_registry" type="reference"/>
+        <index name="index">
+            <element name="agent_ref"/>
+        </index>
+    </element>
+</database>

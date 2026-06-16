@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script">
+    <sys_script action="INSERT_OR_UPDATE">
+        <abort_action>false</abort_action>
+        <access>package_private</access>
+        <action_delete>false</action_delete>
+        <action_insert>true</action_insert>
+        <action_query>false</action_query>
+        <action_update>false</action_update>
+        <active>true</active>
+        <add_message>false</add_message>
+        <advanced>true</advanced>
+        <change_fields>false</change_fields>
+        <client_callable>false</client_callable>
+        <collection>x_1896710_aom_agent_change</collection>
+        <condition/>
+        <description/>
+        <execute_function>false</execute_function>
+        <filter_condition/>
+        <is_rest>false</is_rest>
+        <message/>
+        <name>AOM - Change Governance</name>
+        <order>100</order>
+        <priority>100</priority>
+        <rest_method/>
+        <rest_method_text/>
+        <rest_service/>
+        <rest_service_text/>
+        <rest_variables/>
+        <role_conditions/>
+        <script><![CDATA[(function executeRule(current, previous /*null when async*/) {
+    // AOM Change Governance
+    // Table: x_1896710_aom_agent_change
+    // When: After Insert
+    // Scope: x_aom
+
+    var agentGr = new GlideRecord('x_1896710_aom_agent_registry');
+    if (agentGr.get(current.agent_ref)) {
+        
+        var criticality = agentGr.getValue('criticality');
+        
+        if (criticality === 'High' || criticality === 'Mission-Critical') {
+            // Create a Standard Normal change request
+            var chgGr = new GlideRecord('change_request');
+            chgGr.initialize();
+            
+            chgGr.type = 'normal';
+            chgGr.short_description = "AI Agent Configuration Change: " + agentGr.name;
+            chgGr.description = "A configuration change was detected on critical AI Agent: " + agentGr.name + ".\n\n" +
+                                "Change Type: " + current.change_type + "\n" +
+                                "Requested By: " + current.requested_by.getDisplayValue() + "\n\n" +
+                                "Before Value:\n" + current.before_value + "\n\n" +
+                                "After Value:\n" + current.after_value;
+            chgGr.cmdb_ci = current.agent_ref; // Link to the CMDB CI record of the agent
+            chgGr.requested_by = current.requested_by;
+            
+            var newChgSysId = chgGr.insert();
+            
+            if (newChgSysId) {
+                // Map the reference back to the AOM change record
+                var aomChgGr = new GlideRecord('x_1896710_aom_agent_change');
+                if (aomChgGr.get(current.sys_id)) {
+                    aomChgGr.linked_change_request = newChgSysId;
+                    aomChgGr.setWorkflow(false);
+                    aomChgGr.update();
+                }
+            }
+        } else {
+            // Low/Medium records require logging only
+            gs.info("[AOM] Config change logged for Agent {0} ({1}). No Change Request generated due to criticality: {2}", 
+                agentGr.name, current.change_type, criticality);
+        }
+    }
+})(current, previous);
+]]></script>
+        <sys_class_name>sys_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:19:40</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>9de65249c3218f9879995375e4013154</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AOM - Change Governance</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sys_script_9de65249c3218f9879995375e4013154</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:19:40</sys_updated_on>
+        <template/>
+        <when>after</when>
+    </sys_script>
+    <sys_translated_text action="delete_multiple" query="documentkey=9de65249c3218f9879995375e4013154"/>
+</record_update>

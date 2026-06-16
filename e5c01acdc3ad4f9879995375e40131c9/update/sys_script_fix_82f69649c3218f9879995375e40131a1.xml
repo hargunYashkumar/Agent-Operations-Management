@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_fix">
+    <sys_script_fix action="INSERT_OR_UPDATE">
+        <before>false</before>
+        <description/>
+        <name>AOM Setup - Provision Data Policy</name>
+        <record_for_rollback>true</record_for_rollback>
+        <script><![CDATA[// Run this as a Fix Script to provision the AOM Prod Deployment Gate Data Policy
+
+(function provisionDataPolicy() {
+    gs.info("[AOM] Provisioning Environments Gatekeeper Data Policy.");
+
+    // 1. Create the Data Policy wrapper
+    var dpGr = new GlideRecord('sys_data_policy2');
+    dpGr.addQuery('short_description', 'AOM Prod Deployment Gate');
+    dpGr.query();
+
+    var dpSysId = "";
+    if (dpGr.next()) {
+        gs.info("[AOM] Data Policy already exists.");
+        dpSysId = dpGr.getUniqueValue();
+    } else {
+        dpGr.initialize();
+        dpGr.model_table = 'x_1896710_aom_agent_registry';
+        dpGr.short_description = 'AOM Prod Deployment Gate';
+        dpGr.condition = 'deployment_environment=Prod^EQ';
+        dpGr.apply_import_set = true;
+        dpGr.apply_soap = true;
+        dpGr.enforce_ui = true;
+        dpGr.active = true;
+        dpSysId = dpGr.insert();
+        gs.info("[AOM] Created Data Policy: AOM Prod Deployment Gate");
+    }
+
+    if (!dpSysId) return;
+
+    // 2. Define the mandatory fields for Prod
+    var mandatoryFields = ['owner', 'business_unit', 'data_sensitivity_class', 'criticality'];
+
+    mandatoryFields.forEach(function(field) {
+        var ruleGr = new GlideRecord('sys_data_policy_rule');
+        ruleGr.addQuery('sys_data_policy', dpSysId);
+        ruleGr.addQuery('field', field);
+        ruleGr.query();
+
+        if (!ruleGr.next()) {
+            ruleGr.initialize();
+            ruleGr.sys_data_policy = dpSysId;
+            ruleGr.field = field;
+            ruleGr.mandatory = 'true';
+            // Not making it read-only, just mandatory
+            ruleGr.insert();
+            gs.info("[AOM] Created Data Policy Rule making " + field + " mandatory.");
+        }
+    });
+
+    gs.info("[AOM] Finished provisioning Data Policy.");
+})();
+]]></script>
+        <sys_class_name>sys_script_fix</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:19:59</sys_created_on>
+        <sys_id>82f69649c3218f9879995375e40131a1</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AOM Setup - Provision Data Policy</sys_name>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sys_script_fix_82f69649c3218f9879995375e40131a1</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:19:59</sys_updated_on>
+        <unloadable>false</unloadable>
+    </sys_script_fix>
+</record_update>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="3f755a41c3218f9879995375e4013128" label="Agent Incident" max_length="40" name="x_1896710_aom_agent_incident" type="collection">
+        <element label="Agent" max_length="32" name="agent_ref" reference="x_1896710_aom_agent_registry" type="reference"/>
+        <element choice="1" label="Failure Category" max_length="40" name="failure_category" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Prompt Drift" sequence="4" value="prompt_drift"/>
+                <element inactive_on_update="false" label="Permission Denied" sequence="3" value="permission_denied"/>
+                <element inactive_on_update="false" label="Timeout" sequence="2" value="timeout"/>
+                <element inactive_on_update="false" label="Cost Overrun" sequence="7" value="cost_overrun"/>
+                <element inactive_on_update="false" label="Other" sequence="8" value="other"/>
+                <element inactive_on_update="false" label="Hallucination" sequence="0" value="hallucination"/>
+                <element inactive_on_update="false" label="Escalation Failure" sequence="6" value="escalation_failure"/>
+                <element inactive_on_update="false" label="Data Staleness" sequence="5" value="data_staleness"/>
+                <element inactive_on_update="false" label="Wrong Tool Call" sequence="1" value="wrong_tool_call"/>
+            </choice>
+        </element>
+        <element choice="1" label="Review Status" max_length="40" name="review_status" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Rejected" sequence="2" value="rejected"/>
+                <element inactive_on_update="false" label="Draft" sequence="0" value="draft"/>
+                <element inactive_on_update="false" label="Approved" sequence="1" value="approved"/>
+            </choice>
+        </element>
+        <element choice="1" label="Severity" max_length="40" name="severity" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="4-Low" sequence="3" value="4"/>
+                <element inactive_on_update="false" label="3-Moderate" sequence="2" value="3"/>
+                <element inactive_on_update="false" label="2-High" sequence="1" value="2"/>
+                <element inactive_on_update="false" label="1-Critical" sequence="0" value="1"/>
+            </choice>
+        </element>
+        <element label="Execution Plan" max_length="32" name="execution_plan_ref" reference="sn_aia_execution_plan" type="reference"/>
+        <element label="Linked Incident" max_length="32" name="linked_incident" reference="incident" type="reference"/>
+        <element choice="1" label="Origin" max_length="40" name="origin" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="System Script" sequence="1" value="system_script"/>
+                <element inactive_on_update="false" label="Human Analyst" sequence="2" value="human_analyst"/>
+                <element inactive_on_update="false" label="Autonomous Agent" sequence="0" value="autonomous_agent"/>
+            </choice>
+        </element>
+        <element label="Root Cause Notes" max_length="65536" name="root_cause_notes" type="html"/>
+        <index name="index">
+            <element name="agent_ref"/>
+        </index>
+        <index name="index2">
+            <element name="execution_plan_ref"/>
+        </index>
+        <index name="index3">
+            <element name="linked_incident"/>
+        </index>
+    </element>
+</database>

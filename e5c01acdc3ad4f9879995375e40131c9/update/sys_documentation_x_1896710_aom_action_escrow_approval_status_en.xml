@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_documentation element="approval_status" label="Approval Status" language="en" table="x_1896710_aom_action_escrow">
+        <sys_documentation action="INSERT_OR_UPDATE">
+            <element>approval_status</element>
+            <help/>
+            <hint/>
+            <label>Approval Status</label>
+            <language>en</language>
+            <name>x_1896710_aom_action_escrow</name>
+            <plural>Approval Status</plural>
+            <sys_class_name>sys_documentation</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-06-16 16:13:31</sys_created_on>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>Approval Status</sys_name>
+            <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+            <sys_update_name>sys_documentation_x_1896710_aom_action_escrow_approval_status_en</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-06-16 16:13:31</sys_updated_on>
+            <url/>
+            <url_target/>
+        </sys_documentation>
+    </sys_documentation>
+</record_update>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_ui_action">
+    <sys_ui_action action="INSERT_OR_UPDATE">
+        <action_name>x_1896710_aom_view_execution_trace</action_name>
+        <active>true</active>
+        <client>true</client>
+        <client_script_v2/>
+        <comments/>
+        <condition/>
+        <form_action>true</form_action>
+        <form_button>false</form_button>
+        <form_button_icon/>
+        <form_button_v2>false</form_button_v2>
+        <form_context_menu>false</form_context_menu>
+        <form_link>true</form_link>
+        <form_menu_button_v2>false</form_menu_button_v2>
+        <form_style/>
+        <format_for_configurable_workspace>false</format_for_configurable_workspace>
+        <hint/>
+        <isolate_script>true</isolate_script>
+        <list_action>false</list_action>
+        <list_banner_button>false</list_banner_button>
+        <list_button>false</list_button>
+        <list_button_icon/>
+        <list_choice>false</list_choice>
+        <list_context_menu>false</list_context_menu>
+        <list_link>false</list_link>
+        <list_save_with_form_button>false</list_save_with_form_button>
+        <list_style/>
+        <messages/>
+        <name>View Execution Trace</name>
+        <onclick/>
+        <order>100</order>
+        <script><![CDATA[// UI Action: View Execution Trace
+// Table: x_1896710_aom_agent_incident
+// Form link: True
+// Workspace form button: True
+// Condition: !current.execution_plan_ref.nil()
+// Action name: x_aom_view_execution_trace
+// Script:
+
+function onClick(g_form) {
+    // For Workspace UI
+    var executionPlanSysId = g_form.getValue('execution_plan_ref');
+    if (!executionPlanSysId) {
+        g_form.addErrorMessage("No Execution Plan linked to this incident.");
+        return;
+    }
+
+    // Opens the execution plan in a sub-tab in Next Experience Workspace
+    if (typeof g_aw !== 'undefined') {
+        g_aw.openRecord('sn_aia_execution_plan', executionPlanSysId, {
+            target: 'workspace', // Open in sub-tab
+            workspaceContext: {}
+        });
+    } else {
+        // Fallback for Classic UI
+        var url = '/sn_aia_execution_plan.do?sys_id=' + executionPlanSysId;
+        g_navigation.openPopup(url);
+    }
+}
+]]></script>
+        <show_form_icon_only>false</show_form_icon_only>
+        <show_insert>true</show_insert>
+        <show_list_icon_only>false</show_list_icon_only>
+        <show_multiple_update>false</show_multiple_update>
+        <show_query>false</show_query>
+        <show_update>true</show_update>
+        <sys_class_name>sys_ui_action</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:20:01</sys_created_on>
+        <sys_domain>global</sys_domain>
+        <sys_domain_path>/</sys_domain_path>
+        <sys_id>1ef65649c3218f9879995375e40131fb</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>View Execution Trace</sys_name>
+        <sys_overrides/>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sys_ui_action_1ef65649c3218f9879995375e40131fb</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:20:01</sys_updated_on>
+        <table>x_1896710_aom_agent_incident</table>
+        <ui11_compatible>true</ui11_compatible>
+        <ui16_compatible>false</ui16_compatible>
+    </sys_ui_action>
+</record_update>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sysauto_script">
+    <sysauto_script action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <advanced>false</advanced>
+        <business_calendar/>
+        <condition/>
+        <conditional>false</conditional>
+        <entered_run_end/>
+        <entered_run_start/>
+        <entered_time/>
+        <max_drift/>
+        <name>AOM - Hourly Performance Snapshot</name>
+        <offset/>
+        <offset_type>0</offset_type>
+        <repeat_every/>
+        <run_as display_value="System Administrator">6816f79cc0a8016401c5a33be04be441</run_as>
+        <run_as_tz/>
+        <run_dayofmonth>1</run_dayofmonth>
+        <run_dayofweek/>
+        <run_daysofweek/>
+        <run_end/>
+        <run_month/>
+        <run_period/>
+        <run_start>2026-06-16 16:19:54</run_start>
+        <run_time/>
+        <run_type>daily</run_type>
+        <run_weekinmonth/>
+        <script><![CDATA[// Scheduled Script Execution (Hourly)
+// Name: AOM Hourly Performance Snapshot
+// Run: Hourly
+// Scope: x_aom
+
+try {
+    var calculator = new x_1896710_aom.AOMDriftCalculator();
+    calculator.run();
+} catch (e) {
+    gs.error("[AOM] Error running AOM Hourly Performance Snapshot: " + e.message);
+}
+]]></script>
+        <sys_class_name>sysauto_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:19:54</sys_created_on>
+        <sys_id>78f65649c3218f9879995375e40131f4</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AOM - Hourly Performance Snapshot</sys_name>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sysauto_script_78f65649c3218f9879995375e40131f4</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:19:54</sys_updated_on>
+        <time_zone/>
+        <upgrade_safe>false</upgrade_safe>
+    </sysauto_script>
+</record_update>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_fix">
+    <sys_script_fix action="INSERT_OR_UPDATE">
+        <before>false</before>
+        <description/>
+        <name>AOM Setup - Cmdb Relationship Provisioni</name>
+        <record_for_rollback>true</record_for_rollback>
+        <script><![CDATA[// Run this script as a Fix Script or Background Script to provision the CMDB Relationship Types
+// and Configuration Items needed for AOM Dependency Modeling.
+
+(function provisionCMDBRelationships() {
+    gs.info("[AOM] Starting provisioning of CMDB Relationship Types.");
+
+    // Define the relationship types to ensure they exist in cmdb_rel_type
+    var relTypes = [
+        { name: "Calls :: Called by", parent: "Calls", child: "Called by" },
+        { name: "Triggers :: Triggered by", parent: "Triggers", child: "Triggered by" },
+        { name: "Leverages :: Leveraged by", parent: "Leverages", child: "Leveraged by" }
+    ];
+
+    var relSysIds = {};
+
+    relTypes.forEach(function(rel) {
+        var grRelType = new GlideRecord('cmdb_rel_type');
+        grRelType.addQuery('name', rel.name);
+        grRelType.query();
+        
+        if (grRelType.next()) {
+            gs.info("[AOM] Relationship type already exists: " + rel.name);
+            relSysIds[rel.name] = grRelType.getUniqueValue();
+        } else {
+            grRelType.initialize();
+            grRelType.name = rel.name;
+            grRelType.parent_descriptor = rel.parent;
+            grRelType.child_descriptor = rel.child;
+            var sysId = grRelType.insert();
+            gs.info("[AOM] Created Relationship type: " + rel.name + " (" + sysId + ")");
+            relSysIds[rel.name] = sysId;
+        }
+    });
+
+    // Define suggested relationships in cmdb_rel_ci_type (Suggested Relationships)
+    var suggestedRels = [
+        // AI Agent :: Calls :: Called by :: AI Agent
+        { base: 'x_1896710_aom_agent_registry', dependent: 'x_1896710_aom_agent_registry', rel: relSysIds["Calls :: Called by"] },
+        // AI Agent :: Triggers :: Triggered by :: AI Agent
+        { base: 'x_1896710_aom_agent_registry', dependent: 'x_1896710_aom_agent_registry', rel: relSysIds["Triggers :: Triggered by"] },
+        // AI Agent :: Leverages :: Leveraged by :: AI Tool
+        // Note: If sn_aia_tool does not extend cmdb_ci natively, you cannot map it in standard CMDB relationships 
+        // without wrapping the tool in a CI class or customizing the Dependency View.
+        // Assuming sn_aia_tool extends cmdb_ci or a wrapper class like x_aom_tool_registry exists.
+        { base: 'x_1896710_aom_agent_registry', dependent: 'sn_aia_tool', rel: relSysIds["Leverages :: Leveraged by"] }
+    ];
+
+    suggestedRels.forEach(function(sRel) {
+        if (!sRel.rel) return; // skip if rel missing
+
+        var grSuggRel = new GlideRecord('cmdb_rel_ci_type');
+        grSuggRel.addQuery('base_class', sRel.base);
+        grSuggRel.addQuery('dependent_class', sRel.dependent);
+        grSuggRel.addQuery('type', sRel.rel);
+        grSuggRel.query();
+
+        if (grSuggRel.next()) {
+            gs.info("[AOM] Suggested Relationship already exists: " + sRel.base + " -> " + sRel.dependent);
+        } else {
+            grSuggRel.initialize();
+            grSuggRel.base_class = sRel.base;
+            grSuggRel.dependent_class = sRel.dependent;
+            grSuggRel.type = sRel.rel;
+            var newSuggId = grSuggRel.insert();
+            gs.info("[AOM] Created Suggested Relationship: " + sRel.base + " -> " + sRel.dependent + " (" + newSuggId + ")");
+        }
+    });
+
+    gs.info("[AOM] Finished provisioning CMDB Relationship Types.");
+})();
+]]></script>
+        <sys_class_name>sys_script_fix</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:19:57</sys_created_on>
+        <sys_id>edf61649c3218f9879995375e4013156</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AOM Setup - Cmdb Relationship Provisioni</sys_name>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sys_script_fix_edf61649c3218f9879995375e4013156</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:19:57</sys_updated_on>
+        <unloadable>false</unloadable>
+    </sys_script_fix>
+</record_update>

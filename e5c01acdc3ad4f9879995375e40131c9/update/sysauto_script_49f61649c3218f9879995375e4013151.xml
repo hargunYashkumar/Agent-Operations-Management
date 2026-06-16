@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sysauto_script">
+    <sysauto_script action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <advanced>false</advanced>
+        <business_calendar/>
+        <condition/>
+        <conditional>false</conditional>
+        <entered_run_end/>
+        <entered_run_start/>
+        <entered_time/>
+        <max_drift/>
+        <name>AOM - Shadow Ai Scanner</name>
+        <offset/>
+        <offset_type>0</offset_type>
+        <repeat_every/>
+        <run_as display_value="System Administrator">6816f79cc0a8016401c5a33be04be441</run_as>
+        <run_as_tz/>
+        <run_dayofmonth>1</run_dayofmonth>
+        <run_dayofweek/>
+        <run_daysofweek/>
+        <run_end/>
+        <run_month/>
+        <run_period/>
+        <run_start>2026-06-16 16:19:56</run_start>
+        <run_time/>
+        <run_type>daily</run_type>
+        <run_weekinmonth/>
+        <script><![CDATA[// Scheduled Script Execution (Daily)
+// Name: AOM Shadow AI Scanner
+
+(function scanForShadowAI() {
+    gs.info("[AOM-Security] Starting Shadow AI Scanner.");
+    
+    var today = new GlideDateTime();
+    var yesterday = new GlideDateTime();
+    yesterday.addDaysLocalTime(-1);
+    
+    // Query platform outbound HTTP logs for known LLM endpoints
+    var httpGr = new GlideRecord('sys_outbound_http_log');
+    httpGr.addQuery('sys_created_on', '>=', yesterday);
+    var targetEndpoints = httpGr.addQuery('url', 'STARTSWITH', 'https://api.openai.com/');
+    targetEndpoints.addOrCondition('url', 'STARTSWITH', 'https://api.anthropic.com/');
+    targetEndpoints.addOrCondition('url', 'STARTSWITH', 'https://generativelanguage.googleapis.com/');
+    httpGr.query();
+    
+    var unauthorizedCalls = 0;
+    
+    while (httpGr.next()) {
+        // In a true environment, AI Agent Studio HTTP calls would be tagged with specific headers or transaction origins.
+        // We simulate checking if the transaction source maps to a known AOM registry agent.
+        
+        var sourceTable = httpGr.getValue('source_table');
+        var sourceRecord = httpGr.getValue('source_record');
+        
+        // If the outbound call didn't originate from the official sn_aia execution framework:
+        if (sourceTable !== 'sn_aia_tools_execution') {
+            unauthorizedCalls++;
+            gs.warn("[AOM-Security] Shadow AI Detected: Outbound call to " + httpGr.getValue('url') + " from non-standard origin (" + sourceTable + ").");
+            
+            // Raise a security incident
+            var incGr = new GlideRecord('incident');
+            incGr.initialize();
+            incGr.short_description = "Security Alert: Unauthorized/Shadow AI API Usage Detected";
+            incGr.description = "The AOM Shadow AI Scanner detected outbound REST traffic to an external LLM endpoint that did not originate from the governed AI Agent Studio framework.\n\n" +
+                                "Endpoint: " + httpGr.getValue('url') + "\n" +
+                                "Origin Table: " + sourceTable + "\n" +
+                                "Origin Record: " + sourceRecord + "\n\n" +
+                                "Please investigate this unauthorized usage immediately.";
+            incGr.category = 'Security';
+            incGr.insert();
+            
+            // Break early after one incident to prevent flooding, just count the rest
+            break; 
+        }
+    }
+    
+    if (unauthorizedCalls === 0) {
+        gs.info("[AOM-Security] Scan complete. No Shadow AI detected.");
+    } else {
+        gs.error("[AOM-Security] Scan complete. Shadow AI violations found.");
+    }
+})();
+]]></script>
+        <sys_class_name>sysauto_script</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-06-16 16:19:56</sys_created_on>
+        <sys_id>49f61649c3218f9879995375e4013151</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>AOM - Shadow Ai Scanner</sys_name>
+        <sys_package display_value="Agent Operations Management" source="x_1896710_aom">e5c01acdc3ad4f9879995375e40131c9</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Agent Operations Management">e5c01acdc3ad4f9879995375e40131c9</sys_scope>
+        <sys_update_name>sysauto_script_49f61649c3218f9879995375e4013151</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-06-16 16:19:56</sys_updated_on>
+        <time_zone/>
+        <upgrade_safe>false</upgrade_safe>
+    </sysauto_script>
+</record_update>

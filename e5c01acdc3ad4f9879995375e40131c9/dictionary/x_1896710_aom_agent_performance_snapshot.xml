@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="50859a41c3218f9879995375e40131ed" label="Agent Performance Snapshot" max_length="40" name="x_1896710_aom_agent_performance_snapshot" type="collection">
+        <element label="Period Start" max_length="40" name="period_start" type="glide_date_time"/>
+        <element label="Total Executions" max_length="40" name="total_executions" type="integer"/>
+        <element label="Drift Score" max_length="20" name="drift_score" type="decimal"/>
+        <element label="Tool Failure Count" max_length="40" name="tool_failure_count" type="integer"/>
+        <element label="Successful Executions" max_length="40" name="successful_executions" type="integer"/>
+        <element label="Agent" max_length="32" name="agent_ref" reference="x_1896710_aom_agent_registry" type="reference"/>
+        <element label="Period End" max_length="40" name="period_end" type="glide_date_time"/>
+        <element label="Avg Latency (ms)" max_length="40" name="avg_latency_ms" type="integer"/>
+        <element label="Cost Total" max_length="20" name="cost_total" type="decimal"/>
+        <index name="index">
+            <element name="agent_ref"/>
+        </index>
+    </element>
+</database>
